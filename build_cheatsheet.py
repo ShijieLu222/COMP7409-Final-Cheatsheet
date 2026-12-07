@@ -196,7 +196,7 @@ body {
 .page {
   width: 297mm;
   height: 210mm;
-  padding: 2.8mm 3.2mm 2.8mm 3.2mm;
+  padding: 2.0mm 2.4mm 1.8mm 2.4mm;
   page-break-after: always;
   break-after: page;
   display: flex;
@@ -214,21 +214,21 @@ body {
   align-items: center;
   background: #0f172a;
   color: #ffffff;
-  padding: 0.85mm 2.2mm;
-  border-radius: 1.0mm;
-  margin-bottom: 1.3mm;
+  padding: 0.55mm 1.8mm;
+  border-radius: 0.8mm;
+  margin-bottom: 0.85mm;
   flex-shrink: 0;
 }
 .page-title {
-  font-size: 7.2pt;
+  font-size: 6.6pt;
   font-weight: 700;
-  letter-spacing: 0.1pt;
+  letter-spacing: 0.05pt;
 }
 .page-legend {
-  font-size: 5.5pt;
+  font-size: 5.1pt;
   color: #e2e8f0;
   display: flex;
-  gap: 2.2mm;
+  gap: 1.8mm;
 }
 .page-legend .lg-b { color: #93c5fd; font-weight: 700; }
 .page-legend .lg-r { color: #fca5a5; font-weight: 700; }
@@ -243,50 +243,50 @@ body {
 
 .columns {
   flex: 1;
-  height: 198mm;
+  height: 200mm;
   column-count: 4;
-  column-gap: 2.1mm;
-  column-rule: 0.45pt solid #cbd5e1;
+  column-gap: 1.55mm;
+  column-rule: 0.4pt solid #cbd5e1;
   column-fill: auto;
-  font-size: 6.2pt;
-  line-height: 1.21;
+  font-size: 6.0pt;
+  line-height: 1.14;
   text-align: left;
   overflow: visible;
 }
 
 h2 {
-  font-size: 1.07em;
+  font-size: 1.05em;
   font-weight: 800;
   color: #0f172a;
   background: #e2e8f0;
-  border-left: 2.2pt solid #0052CC;
-  padding: 0.4mm 1.1mm;
-  margin: 1.2mm 0 0.6mm 0;
-  line-height: 1.15;
+  border-left: 2.0pt solid #0052CC;
+  padding: 0.28mm 0.9mm;
+  margin: 0.75mm 0 0.4mm 0;
+  line-height: 1.12;
   break-after: avoid;
 }
 .columns > h2:first-child {
   margin-top: 0;
 }
 h3 {
-  font-size: 1.01em;
+  font-size: 1.0em;
   font-weight: 700;
   color: #1e3a8a;
-  border-bottom: 0.4pt dashed #94a3b8;
-  padding-bottom: 0.2mm;
-  margin: 0.9mm 0 0.45mm 0;
-  line-height: 1.15;
+  border-bottom: 0.35pt dashed #94a3b8;
+  padding-bottom: 0.15mm;
+  margin: 0.65mm 0 0.3mm 0;
+  line-height: 1.12;
   break-after: avoid;
 }
 p {
-  margin: 0 0 0.55mm 0;
+  margin: 0 0 0.35mm 0;
 }
 ul, ol {
-  margin: 0 0 0.55mm 0;
-  padding-left: 2.9mm;
+  margin: 0 0 0.35mm 0;
+  padding-left: 2.5mm;
 }
 li {
-  margin-bottom: 0.3mm;
+  margin-bottom: 0.18mm;
 }
 ul.sublist {
   margin: 0.2mm 0 0.25mm 0;
@@ -308,14 +308,14 @@ code {
 }
 pre.code-block {
   font-family: "SF Mono", "Menlo", "Monaco", "Consolas", monospace;
-  font-size: 0.82em;
-  line-height: 1.17;
+  font-size: 0.80em;
+  line-height: 1.12;
   background: #f8fafc;
-  border: 0.4pt solid #cbd5e1;
-  border-left: 1.6pt solid #0052CC;
-  border-radius: 0.6mm;
-  padding: 0.7mm 0.95mm;
-  margin: 0.5mm 0 0.65mm 0;
+  border: 0.35pt solid #cbd5e1;
+  border-left: 1.4pt solid #0052CC;
+  border-radius: 0.5mm;
+  padding: 0.45mm 0.7mm;
+  margin: 0.35mm 0 0.45mm 0;
   white-space: pre-wrap;
   word-break: break-word;
   color: #0f172a;
@@ -330,14 +330,14 @@ table {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  margin: 0.45mm 0 0.6mm 0;
-  font-size: 0.86em;
-  line-height: 1.14;
-  break-inside: avoid;
+  margin: 0.3mm 0 0.4mm 0;
+  font-size: 0.84em;
+  line-height: 1.10;
+  break-inside: auto;
 }
 th, td {
-  border: 0.35pt solid #94a3b8;
-  padding: 0.35mm 0.5mm;
+  border: 0.3pt solid #94a3b8;
+  padding: 0.22mm 0.4mm;
   vertical-align: top;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -355,14 +355,13 @@ sup, sub {
 """
 
 
-def build():
-    sides = extract_sides()
-    assert len(sides) == 10, f"Expected 10 sides, got {len(sides)}"
-
+def make_page_blocks(sides, font_sizes=None):
     page_blocks = []
     for idx, (title, body_html) in enumerate(sides, start=1):
         sheet_num = (idx + 1) // 2
         side_label = "正面 Front" if idx % 2 == 1 else "反面 Back"
+        fs = None if not font_sizes else font_sizes.get(idx)
+        style_attr = f' style="font-size:{fs}pt"' if fs else ""
         page_blocks.append(
             f"""
 <section class="page" id="page-{idx}">
@@ -376,35 +375,74 @@ def build():
     </div>
     <div class="page-num">Sheet {sheet_num}/5 · {side_label} ({idx}/10)</div>
   </header>
-  <div class="columns" data-page="{idx}">
+  <div class="columns" data-page="{idx}"{style_attr}>
     {body_html}
   </div>
 </section>
 """
         )
+    return page_blocks
 
-    # Smart auto-fit per page: start at 7.6pt, step down by 0.05pt until all content
-    # fits cleanly inside the 4 columns with zero horizontal overflow (sw <= cw).
-    auto_fit_js = r"""
+
+def measure_font_sizes(html_path: Path) -> dict:
+    """Run headless Chrome autofit per page and return {page: font_pt}."""
+    probe_js = r"""
 <script>
 window.addEventListener('DOMContentLoaded', () => {
   const report = [];
   document.querySelectorAll('.columns').forEach((el) => {
     const p = el.dataset.page;
-    let fs = 7.6;
+    let fs = 7.0;
     el.style.fontSize = fs + 'pt';
-    while (el.scrollWidth > el.clientWidth + 1 && fs > 4.4) {
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 4.2) {
       fs = +(fs - 0.05).toFixed(2);
       el.style.fontSize = fs + 'pt';
     }
-    report.push(`P${p}:${fs}pt(${el.scrollWidth}/${el.clientWidth})`);
+    // nudge one step smaller so the last column packs tighter
+    fs = +Math.max(4.2, fs - 0.1).toFixed(2);
+    el.style.fontSize = fs + 'pt';
+    report.push(p + ':' + fs);
   });
-  console.log('AUTOFIT_REPORT:', report.join(' | '));
+  document.title = 'AUTOFIT:' + report.join(',');
 });
 </script>
 """
+    raw = html_path.read_text(encoding="utf-8")
+    raw = re.sub(r"<script>[\s\S]*?</script>", "", raw)
+    raw = raw.replace("</body>", probe_js + "\n</body>")
+    probe_path = html_path.with_name("_autofit_probe.html")
+    probe_path.write_text(raw, encoding="utf-8")
+    cmd = [
+        CHROME_BIN,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--virtual-time-budget=6000",
+        "--dump-dom",
+        probe_path.as_uri(),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    probe_path.unlink(missing_ok=True)
+    m = re.search(r"<title>AUTOFIT:([^<]+)</title>", res.stdout)
+    if not m:
+        print("Chrome stderr:", res.stderr[-1000:])
+        raise RuntimeError("Failed to measure autofit font sizes")
+    sizes = {}
+    for part in m.group(1).split(","):
+        p, fs = part.split(":")
+        sizes[int(p)] = float(fs)
+    return sizes
 
-    full_html = f"""<!DOCTYPE html>
+
+def build():
+    sides = extract_sides()
+    assert len(sides) == 10, f"Expected 10 sides, got {len(sides)}"
+
+    html_path = BASE_DIR / "COMP7409_Cheatsheet_Print.html"
+    pdf_path = BASE_DIR / "COMP7409_Cheatsheet_5Sheets_10Pages.pdf"
+
+    # Pass 1: write HTML without fixed fonts, measure autofit sizes.
+    draft = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -412,14 +450,29 @@ window.addEventListener('DOMContentLoaded', () => {
   <style>{CSS}</style>
 </head>
 <body>
-{''.join(page_blocks)}
-{auto_fit_js}
+{''.join(make_page_blocks(sides))}
 </body>
 </html>
 """
-    html_path = BASE_DIR / "COMP7409_Cheatsheet_Print.html"
-    pdf_path = BASE_DIR / "COMP7409_Cheatsheet_5Sheets_10Pages.pdf"
-    html_path.write_text(full_html, encoding="utf-8")
+    html_path.write_text(draft, encoding="utf-8")
+    sizes = measure_font_sizes(html_path)
+    report = " | ".join(f"P{i}:{sizes[i]}pt" for i in range(1, 11))
+    print("AUTOFIT_BAKED:", report)
+
+    # Pass 2: bake measured fonts into HTML so print-to-pdf is deterministic.
+    final = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>COMP7409 Final Cheatsheet (5 A4 Sheets / 10 Sides)</title>
+  <style>{CSS}</style>
+</head>
+<body>
+{''.join(make_page_blocks(sides, sizes))}
+</body>
+</html>
+"""
+    html_path.write_text(final, encoding="utf-8")
 
     cmd = [
         CHROME_BIN,
@@ -428,7 +481,7 @@ window.addEventListener('DOMContentLoaded', () => {
         "--no-sandbox",
         "--print-to-pdf-no-header",
         "--run-all-compositor-stages-before-draw",
-        "--virtual-time-budget=3000",
+        "--virtual-time-budget=2000",
         f"--print-to-pdf={pdf_path}",
         html_path.as_uri(),
     ]
@@ -437,7 +490,6 @@ window.addEventListener('DOMContentLoaded', () => {
         print("Chrome stderr:", res.stderr)
         raise RuntimeError(f"Chrome PDF generation failed with code {res.returncode}")
 
-    # Verify PDF page count
     pdf_bytes = pdf_path.read_bytes()
     page_count = len(re.findall(rb"/Type\s*/Page(?!s)\b", pdf_bytes))
     print(f"Generated HTML: {html_path}")

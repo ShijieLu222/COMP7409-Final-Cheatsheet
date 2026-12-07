@@ -91,6 +91,79 @@
 - **英文答题模板① (为什么 Kaiming 初始化对深层 ReLU 关键)**: `ReLU zeroes out negative pre-activations, halving signal variance at each layer. Xavier initialization causes variance to decay exponentially (1 → 0.5 → 0.25) and stalls deep networks; Kaiming scales weight variance by 2/n_in to preserve signal scale across depth.`
 - **英文答题模板② (BatchNorm 训练与测试的区别)**: `During training (model.train()), BatchNorm normalizes using the current mini-batch mean and variance and updates running statistics. During evaluation (model.eval()), it uses the frozen running mean and variance so predictions are deterministic and independent of batch size.`
 - **英文答题模板③ (Early Stopping 为何防过拟合)**: `Early stopping monitors validation loss each epoch, deep-copies the weights at every strict improvement, halts training after patience epochs without improvement, and restores the best validation checkpoint before testing.`
+## 小白急救包 G｜训练工程：损失下降不等于模型可用 (L7)
+- **目标-输出-损失三匹配**：涨跌方向→Sigmoid+BCE；收益回归→线性+MSE；波动>0→Softplus+MSE。配错会训不动或语义错。
+- **SGD vs Adam**：SGD(+momentum)泛化有时更好但调参难；Adam 自适应学习率，收敛快、金融小数据常用。仍要配合 LR 扫描。
+- **LR Range Test 读图**：loss 随 log(LR) 先降后炸；选下降最快且未爆炸的区间。太小=蜗牛；太大=NaN/发散。
+- **早停流程**：监控 Val loss；若干 epoch 不提升→停；回滚到最佳权重。<b style="color:#C81E1E">早停用的是 Val，不是 Test！Test 只最终报告。</b>
+- **Dropout**：训练随机掐神经元；评估时关闭(`model.eval()`)。防共适应过拟合。
+- **Kaiming vs Xavier**：ReLU 系用 Kaiming/He；Tanh/Sigmoid 常用 Xavier。目的：让激活与梯度方差在层间稳定。
+- **BatchNorm**：训练用 batch 统计；推理用运行均值(`eval`)。可减内部协变量偏移、允许更大 LR。与 Dropout 同用要小心顺序。
+- **多种子**：换 seed 重训看方差；只报最好种子=选择偏差。
+- **排错速查**：Loss=NaN→LR过大/未裁剪梯度/标签尺度怪；Train↓Val↑→过拟合→加正则/早停/减容量；两者都高→欠拟合→加容量/降正则/查特征泄露假象。
+
+| 超参 | 初值直觉 |
+|---|---|
+| lr | 1e-3 (Adam) 起，配合 range test |
+| batch | 32/64/128 视样本数 |
+| weight decay | 1e-4 量级试 |
+| patience | 5–20 epoch |
+| dropout | 0.1–0.5 |
+
+- **英文模板④ (train/eval)**: `BatchNorm and Dropout behave differently in train vs eval; forgetting model.eval() before validation contaminates metrics with training-time noise.`
+## 考前默写卡 G｜训练诊断流程图
+- **流程图**：开训 → 看 Train loss。若不降：查 LR/bug/标签。若 Train 降 Val 不降：过拟合→早停/Dropout/减层。若双降但 Test 差：分布漂移/泄露假象。若 NaN：降 LR、clip、查输入 Inf。
+- **种子实验**：至少 3 个 seed 报均值±标准差，不报“最佳一次”。
+- **BN+Dropout 顺序常见**：Conv/Linear → BN → 激活 → Dropout（以课设/框架默认为准，考试写清你采用的顺序）。
+- **金融小样本提醒**：深度过大易背噪声；优先强特征+浅网+强验证。
+- **英文加餐**：`learning-rate finder`；`weight decay`；`gradient clipping`；`distribution shift`；`early-stopping patience`。
+- **默写句**：`A lower training loss with rising validation loss indicates overfitting; stop at the best validation checkpoint and report a sealed test score once.`
+## 小白加餐 G2｜L7 训练参数速查墙
+- **目标匹配墙**：方向分类→Sigmoid+BCE；收益→Linear+MSE/MAE；波动→Softplus+MSE；多类状态→Softmax+CE。
+- **Adam 默认常考**：β1≈0.9, β2≈0.999, ε≈1e-8；仍要调 lr。
+- **Early stopping 伪代码**：best=∞; wait=0; for epoch: train; v=val_loss; if v<best: save; wait=0; else wait+=1; if wait>=patience: break; load best.
+- **正则全家桶**：L2 weight decay；Dropout；数据增强(金融慎用)；早停；减小隐藏维。
+- **BatchNorm 公式**：`x̂=(x−μ)/√(σ²+ε)`；再 `γx̂+β`。Train 用 batch μσ；Eval 用 running。
+- **Kaiming 一句**：ReLU 大约一半神经元激活，初始化方差按扇入修正，避免层层缩小/放大。
+- **多种子报告格式**：RMSE 1.23±0.04 (n=5 seeds)。只报最好=作弊感。
+- **英文 5 词**：`non-stationarity`；`overconfidence`；`checkpoint`；`running mean`；`fan-in`。
+- **坑**：Test 当 Val 早停；忘记 inverse_transform；用未来标准化参数。
+## 小白加餐 G3｜L7 工程题答题卡（填满训练页）
+- **出题偏好**：给一张 loss-vs-lr 图让你选 lr；给 Train/Val 曲线判断早停点；给 NaN 场景找原因；给 BN train/eval 行为差异。
+- **选 lr 口令**：找 loss 下降最陡且尚未发散的数量级，再略保守(如峰值的 1/10~1/3)。
+- **早停点口令**：Val loss 最低的 epoch 对应 checkpoint，不是最后一轮！
+- **NaN 决策树**：输入有 NaN/Inf？→清洗；LR 太大？→降；梯度爆炸？→clip；标签越界(BCE 需要概率)？→检查激活。
+- **正则怎么写进答案**：`We add weight decay λ‖θ‖² and Dropout p to reduce co-adaptation; early stopping acts as implicit regularization by limiting effective training time.`
+- **金融标签噪声**：涨跌标签受随机游走影响大 → 更要强验证与成本/交易视角，不能只看准确率。
+- **评估指标墙**：分类：Precision/Recall/F1/Cost；回归：MAE/RMSE/MAPE；交易：净夏普/MDD。指标必须服务决策。
+- **小表格默写**：
+
+| 现象 | 可能原因 | 动作 |
+|---|---|---|
+| Train/Val 双高 | 欠拟合/特征弱 | 加容量或特征 |
+| Train低 Val高 | 过拟合/泄露假象需排查 | 正则/早停/查泄露 |
+| 震荡不收敛 | LR大/batch小 | 降LR或调batch |
+| 一跑就 NaN | 爆炸/坏输入 | clip+查数据 |
+
+- **英文词**：`co-adaptation`；`implicit regularization`；`checkpointing`；`scorecard`；`label noise`。
+- **Ass/L7 一句串**：正确目标与损失 → 稳健优化与早停 → 无泄露验证 → 多种子报告 → 才能谈“神经预测有没有用”。
+- **补充代码意识**：`scheduler.step()` 别忘；`torch.manual_seed`；保存 `state_dict` 不只是模型对象。
+## 终章补强 G｜训练页留白歼灭（L7）
+- **曲线诊断图例（文字）**：①理想：Train/Val 同降后 Val 平台；②过拟合：Train 继续降 Val 掉头；③欠拟合：双高平底；④LR过大：尖刺/发散。
+- **早停与模型选择**：patience 内无提升→停；保存最佳 Val；最后用 Test 一次。
+- **Dropout 直觉**：强迫冗余表征，减少“必须某神经元在场”的共适应。
+- **WD vs L2**：权重衰减与 L2 罚在常见实现近似，但和 Adam 耦合细节有别；考试写“限制权重大小防过拟合”即可。
+- **BN 口头定义**：层内标准化+可学习缩放平移，加速并稳训练；推理用滑动统计。
+- **初始化口头定义**：让信号方差层间大致守恒。
+- **金融落地**：预测波动用 Softplus；评估用 RMSE+交易/风控指标；防泄露同 L3。
+- **英文段**：`Learning-rate range tests plot loss against exponentially increasing lr; choose a rate in the steep descent region before the loss explodes.`
+- **补表**：
+
+| 组件 | 训练 | 推理 |
+|---|---|---|
+| Dropout | 开启随机 | 关闭 |
+| BN | batch 统计 | running 统计 |
+| DataAug | 可选 | 关 |
 
 ---
 
@@ -190,3 +263,52 @@
 - **英文答题模板① (解释 LSTM 如何缓解梯度消失)**: `Vanilla RNNs repeatedly multiply gradients by recurrent weights and tanh derivatives across steps, causing exponential decay (e.g., 0.5^20). An LSTM introduces an additive cell-state path c_s = f_s ⊙ c_{s-1} + i_s ⊙ g_s whose local derivative ∂c_s/∂c_{s-1} = f_s allows gradients to flow across long horizons when the forget gate f_s stays near 1.`
 - **英文答题模板② (RNN 权重共享的好处与参数量)**: `Because an RNN reuses the same input and recurrent weight matrices (U, W) at every time step, lengthening the sequence window increases computation steps without increasing the number of recurrent parameters.`
 - **英文答题模板③ (为何 Ass2 预测修正量而非直接预测价格)**: `Stock prices follow a strong near-random walk. Predicting a correction added to the latest close (ŷ_{t+1} = x_t + Linear(h_t)) with zero-initialized output weights starts the network at the strong persistence baseline and focuses capacity on learning incremental adjustments.`
+## 小白急救包 H｜RNN/LSTM：序列不是把表格拍扁 (L7/Tut2/Ass2)
+- **窗口样本**：用过去 L 步特征预测未来 h 步。形状常 `(batch, L, features)`。标签对齐要 shift，防泄露。
+- **MLP vs RNN**：MLP 把窗口展平，不显式共享时间权重；RNN 逐步吃入并更新隐状态 `h_t`，参数跨时间共享。
+- **RNN 公式**：`h_t = tanh(W_h h_{t-1} + W_x x_t + b)`；输出 `y_t=W_y h_t+...`。BPTT=沿时间反向传播。
+- **梯度消失/爆炸**：长依赖时乘很多雅可比→梯度→0或→∞。爆炸用 clip；消失靠门控(LSTM/GRU)。
+- **LSTM 四门人话**：Forget=丢多少旧记忆；Input=写多少新信息；Cell=长期记忆本；Output=读出多少到 h_t。考试按题给数值逐步算 f,i,g,o,c,h。
+- **参数量**：LSTM 约 `4×((d+h)h + h)`(含偏置时再加 4h)。比简单 RNN 大约×4。
+- **残差/深层**：堆多层 LSTM 可加残差缓解退化；仍要早停与正则。
+- **实证读法**：比 Baseline RMSE/MAE；看不同 horizon；确认 walk-forward 而非随机拆。
+
+| 张量口诀 | |
+|---|---|
+| `x[:, -1, :]` | 取最后时间步隐状态 |
+| `pack/pad` | 变长序列填充与打包 |
+| `clip_grad_norm_` | 防爆炸 |
+| `teacher forcing` | 训练喂真值下一步(推理无) |
+
+- **英文模板③ (为何 LSTM)**: `Vanilla RNNs struggle with long-term dependencies due to vanishing gradients; LSTM gating maintains a cell state that can carry information across many steps.`
+- **英文模板④ (序列泄露)**: `If the label uses future returns inside the input window or scaling is fit on the full series, forecasts look strong only because of leakage.`
+## 考前默写卡 H｜LSTM 门控填空 + 维度警察
+- **门控填空口令**：f 忘、i 写、g 候选、c 更新、o 读、h 输出。数值题逐步算 sigmoid/tanh，保留 3–4 位小数。
+- **维度警察**：输入 `(B,L,F)`；LSTM 出 `(B,L,H)` 或 `(B,H)`；Linear 期望最后一维=H。错把 `(B,F,L)` 喂入会“能跑但义错”。
+- **BPTT 提醒**：序列越长计算图越深；截断 BPTT 限长度换稳定。
+- **Ass2/Tut2 对照**：窗口构造→标准化(仅 train)→MLP/RNN/LSTM 比 RMSE→残差/深层可选→walk-forward 报告。
+- **英文加餐**：`sequence length`；`hidden state`；`cell state`；`truncated BPTT`；`teacher forcing`。
+- **默写句**：`LSTM cell state acts as a highway for long-term memory; gates learn what to forget, write, and read so gradients can flow across many timesteps.`
+## 小白加餐 H2｜RNN 展开示意 + LSTM 数值微例
+- **展开示意**：x1→h1→x2→h2→x3→h3→y。参数 W 共享；损失可在最后一步或每步累计。
+- **梯度路径**：∂L/∂W 含经 h3←h2←h1 的乘积链 → 长序列易消失/爆炸。
+- **LSTM 微例（概念）**：若 forget≈1 且 input≈0 → 细胞状态几乎原样传递（长期记忆）；若 forget≈0 → 清空旧记忆。
+- **GRU 对比一句**：合并门控、无独立 cell，参数更少，常差不多强。
+- **窗口泄露微例**：用 t..t+L−1 预测 t+L−1 当日收益=泄露；应预测 t+L 或更远，且特征止于 t+L−1 可知信息。
+- **维度口算**：B=32,L=20,F=8,H=16 → LSTM出(32,20,16)；取最后 (32,16)→Linear到(32,1)。
+- **英文模板**：`Shared weights across time let RNNs generalize patterns regardless of absolute position in the window, unlike a naive flattened MLP.`
+- **Ass2 得分点**：正确窗口、无泄露缩放、公平 Baseline、多模型表、残差分析。
+## 终章补强 H｜序列页留白歼灭（RNN/LSTM）
+- **RNN 手算骨架**：给定 x1,x2 与 W_h,W_x,b，逐步算 h1,h2；再算 y。反传至少写 ∂L/∂h2 与经 W_h 传回 h1 的路径。
+- **LSTM 门控取值直觉表**：f≈1 保持记忆；f≈0 清空；i≈1 写入强；o≈1 对外可读。
+- **爆炸处理**：`clip_grad_norm_`；降 LR；短序列；LayerNorm/残差。
+- **消失处理**：换 LSTM/GRU；残差；谨慎激活。
+- **MLP vs RNN vs LSTM 答辩**：MLP 无时间共享；RNN 有共享但长依赖弱；LSTM 门控长依赖更强、参数更多。
+- **窗口构造伪代码**：for t in range(L, N-h): X=series[t-L:t]; y=target[t+h-1]。
+- **英文段**：`BPTT unfolds the recurrent net into a deep feedforward graph across time; gradient products along that path cause vanishing or exploding signals.`
+- **Ass2 检查表**：形状对、无泄露、Baseline、多模型、图与表、局限讨论。
+## 终章补强 H2｜序列页栏底再填
+- **维度警察加餐**：Linear 前必须把 `(B,L,H)` 变成 `(B,H)` 或展平；错维是最常见 runtime error。
+- **残差直觉**：`y = F(x)+x` 让优化走“改动量”，深层更稳。
+- **英文**：`sequence packing`；`masking`；`stateful rnn`（考试少见，知道即可）。
+- **小白**：RNN 像写日记连续更新心情；LSTM 多了“长期账本”细胞态。

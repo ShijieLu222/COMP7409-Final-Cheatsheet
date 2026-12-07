@@ -75,6 +75,53 @@
   - 目标函数：<b style="color:#0052CC">Objective = (1/n) ∑<sub>i</sub> ℓ(y<sub>i</sub>, p<sub>i</sub>) + λ ∑<sub>j</sub> w<sub>j</sub><sup>2</sup></b>
   - **通俗理解**：权重太大模型就太灵活，容易把训练集的随机噪声也背下来（Train loss 持续下降但 Val loss 反弹上升 = **Overfitting**）。加 `λ∑w_j^2` 相当于给大权重“收税”，迫使权重保持温和；若 `λ` 太大，权重都被压扁成0，连真规律也学不会（**Underfitting 欠拟合**）。最优 `λ` 在 **Validation** 上挑。
   - <b style="color:#C81E1E">3大必考细节：① 偏置/截距 b 通常不惩罚；② 加 L2 惩罚前必须先在训练集上标准化特征(Scale numeric features)，否则量纲大的特征权重天然小，逃避了惩罚；③ Sklearn `LogisticRegression(C=...)` 中 C = 1/λ，C 越小正则越强！</b>
+## 小白急救包 A｜Sheet1正面：把抽象概念翻译成人话 (L1–L2)
+- **一句话总览**：监督=老师批作业(有正确答案)；无监督=自己找规律(无标签)；强化=试错拿奖励(延迟反馈)。金融里多数作业是**监督**(涨跌/欺诈标签)，交易执行更像**强化**(买卖后才知道赚亏)。
+- **标签 vs 特征 小白对照**：特征(Feature)=考试前能看到的线索(金额、设备、历史行为)；标签(Label)=事后才知道的答案(是否欺诈/是否违约)。**预测时刻**只能用已成熟的特征，绝不能偷看未来标签！
+- **Train/Val/Test 记口诀**：Train=练题本；Val=模拟考(调参选模型)；Test=期末真考(只许测一次)。<b style="color:#C81E1E">用 Test 反复调参 = 作弊偷看答案 = Selection Bias！</b>
+- **Baseline 为什么必写**：若模型 Accuracy=99.8% 但“永远预测不欺诈”也是 99.8%，那你没创造价值。考试先写 **majority-class baseline / buy-and-hold baseline**，再比提升。
+- **缺失值三步口诀**：①先 `isna().sum()` 看缺多少；②决定删行还是填(均值/中位数/众数/`SimpleImputer`)；③<b style="color:#C81E1E">Imputer 只在 Train 上 `fit`，Val/Test 只 `transform`！</b>
+- **One-Hot 小白理解**：颜色={红,蓝,绿} → 三列 0/1。树模型有时可不做；线性/神经网络通常要做。高基数类别(成千上万城市)会爆炸维度→考虑频率编码/目标编码(小心泄露)。
+- **Logistic 直觉手算**：`z = 2.0` → `σ=1/(1+e^{-2})≈0.881`；`z=0`→0.5；`z=-2`→≈0.119。**z 越大越像正类**。系数 `β_j=+0.5` 表示该特征+1 时 log-odds +0.5，odds ×`e^{0.5}≈1.65`。
+- **Log Loss 为什么惩罚“自信错”**：真实 y=1 却预测 p=0.01 → loss=`-ln(0.01)=4.605` 巨大；若 p=0.9 → loss=`-ln(0.9)=0.105` 很小。所以模型不敢乱给极端概率。
+- **梯度下降小白版**：站在山谷上，看坡度(梯度)往下走一步 `η`。η太大→左右乱跳/发散；η太小→爬得极慢。L2 正则像在鞋上绑沙袋，不让权重大到离谱。
+- **Sklearn C 陷阱速记**：`C` 大 = λ 小 = 正则弱 = 更易过拟合；`C` 小 = 正则强 = 更平滑。考试默写：<span style="color:#0052CC">C = 1/λ</span>。
+- **Ass1/Tut1 易错清单**：①`StandardScaler` 对测试集 `fit`；②分层抽样忘了 `stratify=y`；③用 Accuracy 报告不平衡欺诈；④把验证集当测试集反复刷分。
+
+| 小白关键词 (EN→中) | 一句话 |
+|---|---|
+| **Supervised / Unsupervised / RL** | 有标签 / 无标签找结构 / 奖励试错 |
+| **i.i.d. assumption** | 样本独立同分布(金融时序常不成立!) |
+| **Generalization gap** | Train好但Val差 → 过拟合信号 |
+| **Calibration** | 预测概率是否“诚实”(0.7真有约70%发生) |
+| **Odds ratio** | 赔率比；log-odds 是线性模型自然输出 |
+## 考前默写卡 A｜Ass1/Tut1 对照 + 小白口算加油站
+- **Ass1 任务映射**：清洗缺失→编码类别→分层切分→逻辑回归/树/RF→阈值与成本→报告 Precision/Recall/F1（别只报 Accuracy）。
+- **Tut1 必会操作**：`value_counts(normalize=True)` 看类别比；`corr()` 热图找共线；`Pipeline` 防手工泄露；`classification_report` 读三类指标。
+- **手算加油站① Sigmoid 三点**：z=−1 → σ≈0.269；z=1 → ≈0.731；z=3 → ≈0.953。考试画点够用。
+- **手算加油站② Log loss 两人**：A 预测 0.9 真1 → 0.105；B 预测 0.6 真1 → 0.511。A 更好（更诚实且自信对）。
+- **手算加油站③ Odds**：p=0.75 → odds=3；log-odds=ln3≈1.099。p=0.5 → odds=1 → log-odds=0。
+- **过拟合三信号**：Train≪Val 误差；系数/树深极端；换种子结果乱跳。对策：加数据、减容量、加强则、早停。
+- **欠拟合三信号**：Train/Val 都差；特征太弱；模型太浅。对策：加特征交互、加深树/网络、减弱正则。
+- **考试简答结构（中英都可）**：定义 → 为何重要(金融场景) → 一个公式/步骤 → 一个易错坑。
+- **额外英文词**：`holdout set` 留出集；`hyperparameter` 超参；`feature leakage` 特征泄露；`majority baseline` 多数类基线；`false discovery` 假发现。
+- **一句话金句**：<b style="color:#C81E1E">“能在 Test 上稳定打败强 Baseline，并且成本说得清，才叫有用模型。”</b>
+## 终章补强 A｜L1–L2 名词闪卡 + Ass1 踩坑剧场
+- **闪卡1 Feature/Label**：特征=考试前卷面上的题干信息；标签=密封袋里的标准答案。打开密封袋偷看再答题=泄露。
+- **闪卡2 Train/Val/Test**：练题/模拟考/真考。模拟考可以反复；真考成绩只能看一次就交卷。
+- **闪卡3 Baseline**：先报“闭着眼睛猜多数类”的分数；你的模型必须公开打败它。
+- **闪卡4 Scaling**：厘米和公里不能直接比大小权重；先在训练集量尺子(`fit`)，再量别人(`transform`)。
+- **闪卡5 Regularization**：给复杂模型加罚款，阻止死记硬背噪声。
+- **Ass1 踩坑剧场①**：同学用全数据 `StandardScaler.fit`，测试 AUC 虚高 → 扣分点：泄露。
+- **Ass1 踩坑剧场②**：欺诈率 0.2%，Accuracy 99.8% 却 Recall=0 → 业务上抓不到坏人。
+- **Ass1 踩坑剧场③**：阈值在测试集上网格搜索最优 → Selection Bias。
+- **Ass1 踩坑剧场④**：类别特征直接当整数喂线性模型 → 把“红<蓝<绿”的假顺序学进去；应 One-Hot。
+- **逻辑回归口述 4 步**：写线性分数 z → Sigmoid 变概率 → Log loss 训练 → 阈值变警报。
+- **系数解释模板**：`β_j>0` 提高正类 log-odds；幅度看 `|β|`，但需先标准化才可横比。
+- **GD 超参**：η 太大震荡；太小慢；可学习率衰减。正则 λ 与 Sklearn `C` 反向。
+- **英文闪卡**：`holdout evaluation`；`stratified sampling`；`decision threshold`；`probability calibration`；`regularization path`。
+- **中文金句**：先有干净信息集，再有模型；先有 Baseline，再有改进；先有成本，再有阈值。
+- **补例**：p=0.2,0.5,0.8 对 y=1 的 logloss ≈1.609,0.693,0.223。越自信且正确，损失越小。
 
 ---
 
@@ -180,3 +227,48 @@
 - **英文答题模板① (为什么 Accuracy 不够)**: `Under severe class imbalance, a trivial no-alert baseline achieves very high accuracy (e.g., 99.83%) while catching zero frauds (0% recall). We must evaluate precision, recall, and error costs (C_FP vs C_FN).`
 - **英文答题模板② (随机森林为何优于单树)**: `A single deep tree has high variance and is sensitive to individual training records. Random forests reduce variance by training trees on bootstrap samples and sampling a random subset of features at each split to decorrelate tree errors before averaging.`
 - **英文答题模板③ (为何先缩放再 L2 正则)**: `L2 penalty penalizes squared weights equally; without scaling features on training data first, features with larger numeric units receive smaller weights and unfairly escape penalization.`
+## 小白急救包 B｜混淆矩阵/树/森林：考试怎么下手 (L2)
+- **混淆矩阵口诀**：行=真实，列=预测(或反过来，看题！)。**TP**=真欺诈抓到；**FP**=误报好人；**FN**=漏放坏人；**TN**=正确放过好人。<b style="color:#C81E1E">先圈出四个格子再套公式，别背错分子！</b>
+- **Precision vs Recall 人话**：Precision=报警里有多少真坏(少冤枉)；Recall=坏人里抓到多少(少漏网)。F1=二者调和平均，偏向拉低那一侧。
+- **成本题标准步骤**：①列出每个阈值的 TP/FP/FN/TN；②算 `Cost = C_FP×FP + C_FN×FN`；③选成本最小者；④若有审核容量约束，再检查警报数≤容量。
+- **期望成本决策(单样本)**：若 `p̂`=预测欺诈概率，Alert 当 `C_FN·p̂ > C_FP·(1−p̂)`，即 <span style="color:#0052CC">p̂ > C_FP/(C_FP+C_FN)</span>。例：C_FP=1, C_FN=10 → 阈值=1/11≈0.091。
+- **Gini 手算模板**：节点有 N 个样本，正类比例 p → `Gini=1−p²−(1−p)²=2p(1−p)`。分裂后加权：`(n_L/N)G_L+(n_R/N)G_R`，增益=`G_parent−G_split`，选增益最大。
+- **Entropy 对照**：`H=−p log₂p −(1−p)log₂(1−p)`；p=0.5 最乱(H=1)；p=0或1 最纯(H=0)。考试二选一按题目给的度量算。
+- **树为什么过拟合**：叶子分到只剩1个样本=背答案。药方：`max_depth`、`min_samples_leaf`、剪枝、或上随机森林。
+- **Bagging 人话**：有放回抽很多“平行宇宙训练集”，各训一棵树再平均 → 降方差。OOB=没抽中的样本可当免费验证。
+- **RF vs 单树答题句**：单树高方差；RF 用 bootstrap+随机特征去相关后平均，方差下降、对噪声更稳，但可解释性变弱。
+- **SMOTE 小白注意**：只在 Train 合成少数类；合成点不是真交易；常抬 Recall、伤 Precision；时序数据慎用(破坏时间结构)。
+- **模型选型一句话**：要可解释线性规律→Logistic/Ridge；要交互/非线性且数据杂→Tree/RF；要概率校准与系数叙事→优先 Logistic。
+
+| 必背公式速查 | |
+|---|---|
+| Accuracy | (TP+TN)/(TP+TN+FP+FN) |
+| Precision | TP/(TP+FP) |
+| Recall(TPR) | TP/(TP+FN) |
+| FPR | FP/(FP+TN) |
+| F1 | 2PR/(P+R) |
+| Gini(二类) | 2p(1−p) |
+
+- **英文模板④ (何时调阈值 vs 重采样)**: `Prefer threshold tuning first because it preserves the model's probability calibration; use class weights or SMOTE only on training data when minority errors remain too costly after threshold optimization.`
+- **英文模板⑤ (解释 OOB)**: `Out-of-bag samples are training instances left out of a bootstrap draw; averaging OOB predictions estimates generalization without a separate validation set for bagged ensembles.`
+## 考前默写卡 B｜混淆矩阵 60 秒填空 + 树分裂草稿纸
+- **60秒填空**：总样本 N=1000，正类 20。阈值后 Alert=50，其中真坏 15 → TP=15, FP=35, FN=5, TN=945。Precision=15/50=0.30；Recall=15/20=0.75；Acc=960/1000=0.96（虚高！）。
+- **成本题草稿**：C_FP=1,C_FN=9。上例 Cost=1×35+9×5=80。若提高阈值使 FP=10,FN=12 → Cost=10+108=118（更差）。写入比较表再选最小。
+- **Gini 草稿**：父节点 10正10负 → G=0.5。左 8正2负 G=2×0.8×0.2=0.32；右 2正8负 G=0.32；加权=0.32；增益=0.18。
+- **RF 投票草稿**：5 棵树概率 0.1,0.4,0.7,0.8,0.6 → 均值 0.52；阈值 0.5 → 预警。去掉一棵最极端后更稳=降方差直觉。
+- **不平衡口诀**：先调阈值 → 再 class_weight → 最后才 SMOTE；永远不动 Test。
+- **CV 口诀**：i.i.d. 才能随机 k-fold；时序改 walk-forward+purge。
+- **模型选择口诀**：要故事讲系数→Logistic；要交互自动→Tree/RF；要上线稳→RF+阈值按成本。
+- **英文加餐**：`precision-recall tradeoff`；`operating point` 工作点(阈值)；`cost-sensitive learning`；`ensemble`；`weak learner`。
+- **默写句**：`F1 is high only when both precision and recall are reasonably high; it hides the asymmetric dollar cost of FP vs FN, so always report costs for fraud/credit tasks.`
+## 终章补强 B｜评估/树/森林口算竞赛题
+- **竞赛题1**：N=200, 正类40。阈值后 TP=28,FP=22,FN=12,TN=138。求 Acc/Prec/Rec/F1/FPR。
+  - Acc=166/200=0.83；P=28/50=0.56；R=28/40=0.70；F1=2·0.56·0.70/(0.56+0.70)≈0.62；FPR=22/160=0.1375。
+- **竞赛题2**：C_FP=2,C_FN=20。题1成本=2×22+20×12=284。若阈值升高致 TP=20,FP=8,FN=20 → Cost=16+400=416(更差)。
+- **竞赛题3 Gini**：30样本 18正12负，p=0.6，G=2·0.6·0.4=0.48。分裂后左 10正0负 G=0；右8正12负 p=0.4,G=0.48；加权=(10/30)·0+(20/30)·0.48=0.32；增益=0.16。
+- **竞赛题4 RF**：三棵树投票概率 0.2/0.6/0.9，均值0.567；若阈值0.5则 Alert。单树若只取0.2会漏报 → 说明平均更稳。
+- **概念抢答**：Bagging 降方差；随机特征降相关；深度降偏差但抬方差；剪枝相反。
+- **不平衡抢答**：阈值 / 权重 / 重采样；指标用 PR 与成本，不用 Acc。
+- **英文抢答句**：`Random forests average decorrelated high-variance trees to keep bias low while cutting variance.`
+- **Ass1 报告目录模板**：数据与泄露检查 → Baseline → 模型 → 阈值-成本曲线 → 错误案例分析 → 局限。
+- **易混**：TPR=Recall；FPR≠1-Precision；Specificity=TN/(TN+FP)=1-FPR。

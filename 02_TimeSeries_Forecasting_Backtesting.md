@@ -93,6 +93,60 @@
 - **英文答题模板① (为什么 Ridge 解决共线性)**: `When features are strongly correlated, the MSE loss has a nearly flat direction so OLS weights are unstable. Adding α∑w_j^2 shifts every Hessian eigenvalue by +2α (∇²L = 2X^TX + 2αI), ensuring strong convexity, better conditioning, and stable weights.`
 - **英文答题模板② (解释居中窗口泄露与修复)**: `P.rolling(5, center=True).mean() at day t averages P_{t-2}..P_{t+2}, leaking two future prices. Fix by using a backward window P.rolling(5).mean() (center=False), which only uses P_{t-4}..P_t.`
 - **英文答题模板③ (为何收益难预测而波动率好预测)**: `Short-horizon stock returns are dominated by unpredictable news and noise, whereas volatility exhibits strong persistence (volatility clustering), making past volatility and VIX informative predictors.`
+## 小白急救包 C｜时间序列：为什么金融预测这么容易“作弊成功” (L3)
+- **核心恐惧：未来信息泄露 (Look-ahead / Leakage)**。任何在预测时刻 t 还不知道的数字，都不能进特征！
+- **滚动窗口三形态**：①Backward-only `rolling(w)` 默认 `center=False`=只用过去 → 安全；② Centered=用到未来 → <b style="color:#C81E1E">泄露！</b>；③ 忘记 `shift(1)` 把当日收益当特征 → 泄露。
+- **Purging 人话**：标签若看未来 h 天收益，则训练样本与验证样本之间要挖掉一段“重叠缓冲区”，否则标签窗口跨过边界=软泄露。
+- **为何预测收益不预测价格**：价格非平稳、带单位趋势；对数收益更接近平稳、可加。`r_t=ln(P_t/P_{t-1})`；多日累加≈区间收益。
+- **已实现波动**：`RV=√(Σ r²)` 或滚动 `std`。波动有**聚集性(clustering)**：大波动后常跟大波动。
+- **MAE vs MSE**：MSE 更打大误差(平方)；对离群值敏感。均值是 MSE 最优常数预测；中位数是 MAE 最优。
+- **多重共线性人话**：VIX 与已实现波动高度相关 → 普通最小二乘系数不稳、符号乱跳。Ridge 给系数加 L2 罚，收缩共线方向，预测更稳。
+- **Ridge 目标**：`min ‖y−Xβ‖² + λ‖β‖²`。λ↑ → 系数更缩向0 → 偏差↑方差↓。强凸 → 唯一最优解。
+- **Walk-Forward 口诀**：按时间切，只用过去训、未来测；可 Fixed / Rolling / Expanding。**禁止随机打乱时序！**
+- **L3 读表套路**：先看是否打赢 Mean Baseline；再看危机期(高波动)是否崩；最后看是否只是拟合了训练集季节性。
+
+| 英文词 | 中文急救 |
+|---|---|
+| **Stationarity** | 平稳性(均值方差不漂) |
+| **Autocorrelation** | 自相关(昨天影响今天) |
+| **Purging / Embargo** | 边界清除 / 禁运缓冲区 |
+| **Walk-forward** | 向前滚动验证 |
+| **Multicollinearity** | 多重共线性 |
+| **Shrinkage** | 收缩估计(Ridge核心) |
+
+- **英文模板④ (为何不能随机 CV 时序)**: `Random k-fold shuffles breaks temporal order and lets future information leak into training folds via adjacent windows; use purged walk-forward validation instead.`
+## 考前默写卡 C｜L3 泄露侦探清单 + Ridge 直觉图
+- **泄露侦探 7 问**：①特征是否含当日收益？②rolling 是否 center？③标签窗口是否跨过验证边界？④标准化是否 fit 全样本？⑤是否用未来宏观修正历史？⑥是否把测试期选参？⑦是否把停牌日价格前填成“未来可知”？
+- **安全特征模板**：`ret_lag1=ret.shift(1)`；`vol20=ret.shift(1).rolling(20).std()`；`vix_lag1`；日历哑变量用已知日程。
+- **危险特征模板**：`ret.rolling(20,center=True).mean()`；`future_ret`；用整段数据分位数分箱后再切分。
+- **Ridge 几何直觉**：普通最小二乘在共线山谷里乱走；L2 球约束把解拉回原点附近 → 系数小而稳。
+- **λ 选择**：在 walk-forward Val 上扫 λ；Test 只报一次。λ 过大→欠拟合到均值；过小→仍共线不稳。
+- **Baseline 阶梯**：①历史均值；②滞后收益/滞后波动；③Ridge；④RF/NN。每步要讲清提升来自哪。
+- **英文加餐**：`embargo`；`information set`；`ex-ante / ex-post`；`realized vs implied vol`；`ridge path`。
+- **默写句**：`A centered rolling statistic uses future observations inside the window and is look-ahead bias unless the entire window is known at decision time.`
+## 小白加餐 C2｜L3 公式墙 + 作业对照句
+- **对数收益可加性**：两日 `r1+r2=ln(P2/P0)`。价格相加无意义；收益可累加近似连乘。
+- **波动年化**：日σ×√252；周σ×√52。比较不同频率必须先年化。
+- **Ridge 闭式**：`β̂=(XᵀX+λI)⁻¹Xᵀy`。λ=0 退回 OLS；λ→∞ 退回 0。
+- **条件数直觉**：共线 → XᵀX 近奇异 → OLS 方差爆炸；+λI 抬特征值 → 稳定。
+- **Walk-forward 三种图示（文字）**：Fixed=训练集窗口不动；Rolling=窗口长度固定向前滑；Expanding=起点固定终点延长。金融常用 Rolling/Expanding。
+- **L3→Ass 句**：预测波动/收益时，特征时间戳 ≤ 预测时刻；评估用 RMSE/MAE + 相对 Baseline 提升百分比。
+- **易混词**：`level` 水平(价格) vs `return` 收益；`ex-ante` 事前 vs `ex-post` 事后；`in-sample` 样本内 vs `OOS` 样本外。
+- **3句英文急救**：
+  1. `Predict returns or volatility, not raw price levels, to reduce non-stationarity.`
+  2. `Purge overlapping label windows between train and validation folds.`
+  3. `Ridge shrinks coefficients to stabilize forecasts under multicollinear volatility features.`
+- **默记数字**：若题给 RMSE_mean=0.20, RMSE_ridge=0.16 → 提升 20%。先算相对再吹“显著”。
+## 终章补强 C｜时序防泄露口算 + L3 答辩词
+- **口算1**：P=[100,102,101]，r1=ln1.02≈0.0198，r2=ln(101/102)≈−0.0099，两日和≈0.0099=ln(101/100)。
+- **口算2**：日收益 σ=1.5% → 年化 ≈1.5%×√252≈23.8%。
+- **口算3**：Ridge λ↑，‖β‖↓；当特征高度相关，OLS 系数符号可能相反，Ridge 更同号收缩。
+- **答辩词：为何不用随机 CV？** 时间有方向；随机折会让未来渗进训练；应 walk-forward + purge。
+- **答辩词：为何 Ridge？** 波动特征共线；需要稳定外推而非解读某个抖动系数。
+- **答辩词：如何证明没泄露？** 列出信息集；代码审查 shift/center；边界 purge；测试集封存。
+- **特征清单样例**：滞后收益、滞后 RV、期权隐含波动滞后、日历、已知事件哑变量。
+- **禁止清单**：未来 OHLC、未来财报、以测试期选窗口长度。
+- **英文**：`causal feature`；`leakage audit`；`forecast horizon`；`volatility clustering`；`ridge penalty`。
 
 ---
 
@@ -193,3 +247,40 @@
 
 - **英文答题模板① (解释为何要乘 √252 及其局限)**: `Annualizing the daily Sharpe ratio by √252 assumes 252 trading days per year and that daily excess returns are i.i.d. (or serially uncorrelated) with constant mean and variance, so μ_ann = 252μ and σ_ann = √252 σ. Positive autocorrelation understates true annual variance and inflates the annualized Sharpe.`
 - **英文答题模板② (解释测试期选阈值的危害)**: `Selecting a trading threshold to maximize 2024–2025 test Sharpe turns the test period into part of model fitting (selection bias / data mining). The reported result overstates out-of-sample performance and requires fresh unseen data.`
+## 小白急救包 D｜回测：漂亮曲线背后的四大坑 (L4)
+- **执行时间线铁律**：t 日收盘产生信号 → 最早 **t+1 开盘** 才能成交。用当日收盘价成交=偷看！作业常用 `O_{t+1}≈P_t` 作代理，但忽略隔夜跳空。
+- **仓位与换手**：`a_t∈{0,1}` 或连续权重；换手 `|Δa_t|`；成本 ≈ 换手 × (半价差+滑点+佣金)。净收益=`毛收益−成本`。
+- **复利财富**：`W_T=W_0∏(1+R_t^{net})`。<b style="color:#C81E1E">绝不能把日收益直接相加冒充总收益！</b>
+- **回撤手算**：记下到当前的峰值 Peak；`DD_t=(Peak−W_t)/Peak`；MDD=全程最大 DD。投资者最怕“从山顶摔下来多久爬不回去”。
+- **夏普人话**：`(多余收益均值)/波动`；日频年化常 ×√252。假设：252交易日、收益近似不相关。正自相关会低估年化波动→虚高夏普。
+- **成本敏感度必做**：0/5/10bp 对照。高换手策略夏普可能从好看变负数；Buy-and-Hold 几乎不动。
+- **四大偏差速记**：① Look-ahead 前视；② Survivorship 幸存者(只用活到今天的股票)；③ Selection/Data-mining 在测试集上挑阈值/挑因子；④ Overfitting 曲线太完美。
+- **Damodaran 提醒**：回测是必要的但极易自欺；真实成本、流动性、冲击难以完美建模。
+- **策略对比读表顺序**：净收益 → MDD → 夏普 → 换手次数 → 费率敏感性。高换手+高费率敏感 = 实盘危险信号。
+
+| 手算清单 (考场按序写) | |
+|---|---|
+| 1 对齐信号与成交时点 | 防前视 |
+| 2 算每日 gross return | 仓位×资产收益 |
+| 3 扣交易成本 | 换手×bp |
+| 4 复利财富曲线 | ∏(1+R) |
+| 5 MDD 与 Sharpe | 峰值回撤；μ/σ×√252 |
+
+- **英文模板③ (换手与成本)**: `Turnover |a_t−a_{t−1}| times per-trade cost in basis points converts gross backtest returns into net returns; high-turnover rules are fragile under 5–10bp costs.`
+- **英文模板④ (MDD 定义)**: `Maximum drawdown is the largest peak-to-trough decline of compounded wealth, measuring path-dependent pain beyond average volatility.`
+## 考前默写卡 D｜回测计算器 + 偏差对照表
+- **迷你回测手算**：仓位 0→1 换手1；当日 gross +1.0%；成本 10bp=0.10% → net +0.90%。次日仓位1→0 换手1；gross −0.5% → net −0.60%。两日财富：1×1.009×0.994≈1.0029。
+- **MDD 迷你**：财富 1.00→1.10→1.05→1.20；峰值路径 1,1.10,1.10,1.20；DD=0,0,(1.10−1.05)/1.10=4.55%,0 → MDD=4.55%。
+- **Sharpe 迷你**：日超额均值 0.0004，日σ=0.01 → 日夏普0.04 → 年化 0.04×√252≈0.635。
+- **偏差对照**：Look-ahead=用了未来价；Survivorship=样本只有幸存者；Selection=在测试集挖阈值；Overfit=自由度吃噪声。
+- **策略体检顺序**：净夏普 → MDD → 换手 → 费用敏感度 → 子样本(牛/熊)稳定性。
+- **英文加餐**：`capacity` 容量；`market impact`；`implementation shortfall`；`paper trading`；`regime shift`。
+- **默写句**：`Reporting only the best threshold on the test year is data mining; freeze the rule on validation and evaluate once on a sealed test period.`
+## 终章补强 D｜回测口算卷 + 偏差答辩
+- **口算财富**：三日净收益 +1%, −0.5%, +0.8% → 财富 1.01×0.995×1.008≈1.0129 (+1.29%)，不是 +1.3% 简单加。
+- **口算换手成本**：仓位 0→0.5→1.0→0；换手 0.5+0.5+1.0=2.0；若 one-way 定义按题面；10bp 成本约 2.0×0.001=0.002(相对权益口径依题)。
+- **口算夏普**：μ_d=0.0005, σ_d=0.01, rf≈0 → 日夏普0.05 → ×√252≈0.79。
+- **口算 MDD**：财富峰值 1.25，谷 1.00 → MDD=20%。
+- **答辩：漂亮曲线为何可疑？** 可能前视、幸存者、测试集挖矿、忽略冲击。
+- **答辩：策略如何改进？** 降换手、加成本感知阈值、子样本稳健、避免过拟合规则。
+- **英文**：`net of costs`；`drawdown duration`；`capacity constrained`；`slippage model`；`walk-forward OOS`。

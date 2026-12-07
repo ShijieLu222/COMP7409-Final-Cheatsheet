@@ -91,6 +91,58 @@
 - **英文答题模板① (为何最小方差是凸优化且稳健)**: `Because Σ is positive semidefinite (v^T Σ v = Var(v^T r) ≥ 0), minimizing w^T Σ w subject to linear weight constraints is a convex quadratic program with a global optimum. Moreover, it avoids estimating noisy expected returns μ.`
 - **英文答题模板② (危机中分散化为何受限)**: `Correlations are time-varying and tend to spike during market crashes (e.g., March 2020 correlations jumped up to 0.85), so stocks share common equity risk and can suffer simultaneous losses.`
 - **英文答题模板③ (为何等资金不等于等风险)**: `Each asset's variance contribution w_i(Σw)_i/(w^TΣw) depends on both its own volatility and its covariances with other holdings; higher-volatility or higher-correlation stocks dominate portfolio variance even at equal 25% weights.`
+## 小白急救包 E｜组合：别把“分散化”只会说不会算 (L5)
+- **权重定义**：`w_i = 市值_i / 总市值`；收益 `R_p=Σ w_i R_i`。不调仓时价格变→权重漂移(赢家变重)。
+- **单向换手**：调仓前后权重差绝对值之和的一半或题目定义的 one-way turnover；成本=换手×费率。
+- **协方差直觉**：两股票同涨同跌→正协方差；一个涨一个跌→负协方差。相关系数 `ρ∈[-1,1]` 去量纲。
+- **两资产方差公式必背**：<span style="color:#0052CC">σ_p² = w²σ₁²+(1−w)²σ₂²+2w(1−w)ρσ₁σ₂</span>。ρ↓ → 组合风险↓ → **分散化红利**。
+- **为什么不全仓波动最小的那个？** 因为低相关资产互相对冲，组合波动可低于任一成分（在ρ较小时）。
+- **MVP / 有效前沿**：给定期望收益约束下最小化方差；或最小化方差得全局最小方差组合。有效前沿上段才是理性选择。
+- **夏普最大组合**：在无风险利率下切点组合。估计误差大时样本最优组合实盘常翻车→需正则/约束/收缩协方差。
+- **半正定提醒**：协方差矩阵必须 PSD，否则优化可能无意义/数值炸掉。
+- **L5 读表**：看 Return/Vol/Sharpe/MDD；注意高相关配对(如同业)分散弱，跨行业/跨因子配对更稳。
+
+| 英文词 | 中文 |
+|---|---|
+| **Rebalancing** | 再平衡调仓 |
+| **Diversification** | 分散化 |
+| **Efficient frontier** | 有效前沿 |
+| **Estimation error** | 估计误差(均值更难估!) |
+| **Positive semidefinite (PSD)** | 半正定 |
+
+- **英文模板③ (为何估计误差伤 Markowitz)**: `Mean–variance weights are highly sensitive to expected-return estimates; small mean errors cause extreme long/short weights, so constraints or shrinkage improve out-of-sample stability.`
+## 考前默写卡 E｜两资产方差填空 + 调仓故事
+- **填空**：σ1=σ2=20%，ρ=0，等权 → σ_p=√(0.5²·0.04·2)=√0.02≈14.14% < 20%（分散化成功）。若 ρ=1 → σ_p=20%（无分散）。若 ρ=−1 可理论对冲到更低。
+- **权重漂移故事**：买 50/50；A 大涨后变 60/40；若要回到 50/50 必须卖A买B → 产生换手与税/费。
+- **均值难估**：历史均值噪声大，Markowitz 对均值极敏感 → 实盘常用风险平价/约束/收缩，不盲信样本最优。
+- **协方差相对更好估**但仍需：足够历史、剔除异常、可能 EWMA 加重近期。
+- **英文加餐**：`risk parity`；`shrinkage covariance`；`turnover constraint`；`long-only`；`tangency portfolio`。
+- **默写句**：`Diversification works when correlations are imperfect; under crisis correlations often rise, so portfolio vol can jump exactly when protection is needed.`
+## 小白加餐 E2｜组合手算卷 + L5 口述题
+- **三资产口述**：分散化不是“股票越多越好”，而是**低相关**；20 只高度相关科技股 ≈ 1 个因子赌注。
+- **约束常考**：long-only `w≥0`；全投资 `Σw=1`；单票上限；换手上限。无约束样本最优常出现极端空头。
+- **夏普与方差最小区别**：MVP 只怕波动；最大夏普还要收益补偿。无风险利率变化会移动切点。
+- **手算**：w=0.3/0.7，σ=15%/25%，ρ=0.2 → σ_p²=0.3²0.15²+0.7²0.25²+2·0.3·0.7·0.2·0.15·0.25=0.002025+0.030625+0.00315=0.0358 → σ_p≈18.9%。
+- **再平衡频率权衡**：太勤→费高；太疏→风格漂移。考试写“权衡跟踪误差与交易成本”。
+- **英文 4 连**：`covariance matrix`；`correlation spike`；`mean-variance frontier`；`out-of-sample weights`。
+- **口述模板**：`Even if a stock has higher volatility, a low correlation can still reduce portfolio variance through the covariance term 2w(1-w)ρσ1σ2.`
+## 终章补强 E｜组合页第四栏填充（L5 答辩速记）
+- **ρ 三种故事**：ρ≈1 同涨同跌，分散无效；ρ≈0 风险近似按权重方差加总并可显著低于平均；ρ≈−1 可强烈对冲（现实少见且危机时常失效）。
+- **危机相关升高**：平时分散好看，压力期一起跌 → 组合波动跳升。答案要写“相关性状态依赖”。
+- **权重约束口令**：long-only、Σw=1、单票上限、行业上限、换手上限；约束=把优化从数学最优拉回可投资。
+- **估计谁更难**：均值 ≫ 协方差。均值估错会让权重极端。实务常收缩均值或改做风险预算。
+- **再平衡触发**：日历再平衡 vs 阈值带再平衡（漂移超过带才调）可降成本。
+- **绩效归因一句**：收益来自配置/选择/交互；考试能提到“高换手侵蚀超额”即可。
+- **英文 6 词**：`risk budget`；`correlation regime`；`turnover drag`；`long-only constraint`；`sample covariance`；`robust optimization`。
+- **默写段**：`Minimum-variance optimization is a convex quadratic program when the covariance matrix is positive semidefinite, so a global minimum exists and standard solvers are reliable.`
+- **对照 Ass**：组合作业看权重漂移、换手、协方差、有效前沿图；别只报收益。
+- **小白口诀**：低相关才是分散；高相关只是“假分散”；调仓有价；估计有毒；约束救命。
+## 终章补强 E2｜继续塞满组合页
+- **手算速记**：等权两资产 σ=20%, ρ=0 → σ_p≈14.14%；ρ=0.5 → σ_p≈17.32%；ρ=1 → 20%。
+- **MVP 权重直觉**：波动大的资产权重要更小（在ρ固定时）。
+- **夏普分解口述**：提高分子(超额)或降低分母(波动)；分散化主要攻分母。
+- **英文**：`covariance shrinkage`；`tracking error`；`rebalance band`；`drawdown control`。
+- **小白**：买一堆高度相关股票 ≠ 分散；买低相关来源才算。
 
 ---
 
@@ -191,3 +243,70 @@
 
 - **英文答题模板① (为何需要非线性激活)**: `Without a nonlinear activation, stacked affine layers collapse into a single linear map W_2(W_1x+b_1)+b_2 = Ax+d, which still produces a linear boundary and cannot represent nonlinear functions like XOR.`
 - **英文答题模板② (为何训练不用 0–1 损失)**: `0–1 mistake count ignores prediction confidence and is piecewise flat with zero gradient almost everywhere (and jumps at p=0.5), giving gradient descent no useful learning signal; log loss is smooth and strongly penalizes confident wrong predictions.`
+## 小白急救包 F｜神经网络：把链式法则当成“责任分摊” (L6)
+- **为何要非线性**：线性层叠再多层仍是线性。没有激活函数就学不会 XOR/交互。ReLU/Sigmoid/Tanh 提供弯曲能力。
+- **参数量口诀**：全连接层 `(in×out)+out`(若有偏置)。例：2→4→1 = `(2×4+4)+(4×1+1)=17`。考试先画层再累加。
+- **前向=代入算输出；反向=从损失往回传梯度**。链式法则：局部梯度相乘。`∂L/∂w = (上游梯度)×(本地 ∂z/∂w)`。
+- **Sigmoid 梯度**：`σ'(z)=σ(z)(1−σ(z))`，在两端饱和≈0 → 深层易梯度消失。ReLU 梯度：z>0为1，z≤0为0(死亡ReLU风险)。
+- **死亡 ReLU**：若某单元长期 z≤0，梯度恒0，参数不再更新。缓解：减小学习率、用 LeakyReLU、检查初始化。
+- **手算答题格式**：①写清每个节点数值；②写损失；③逐参数求 ∂L/∂θ；④用 `θ ← θ−η∂L/∂θ` 更新一版。
+- **Minibatch / Epoch**：Batch=一次更新用的样本数；Epoch=整训一遍数据。Batch太小噪声大；太大费显存且可能泛化差。
+- **Autodiff 人话**：框架自动应用链式法则；你要保证 `loss.backward()` 前 `zero_grad()`，否则梯度累加。
+
+| 激活 | 输出范围 | 典型用途 | 风险 |
+|---|---|---|---|
+| Sigmoid | (0,1) | 二分类输出 | 饱和/消失梯度 |
+| Tanh | (−1,1) | 中心化隐藏 | 仍可能饱和 |
+| ReLU | [0,∞) | 深层默认 | 死亡 ReLU |
+| Softplus | (0,∞) | 波动率>0 | 比 ReLU 更平滑 |
+
+- **英文模板④ (XOR 论点)**: `Stacked linear layers collapse to one linear map; a nonlinear hidden activation is required to separate XOR-type non-linearly separable patterns.`
+## 考前默写卡 F｜反向传播填空卷 + 激活选择
+- **填空卷**：y=σ(z), L=−[y*ln ŷ+(1−y*)ln(1−ŷ)]。已知 y*=1,ŷ=0.8 → L=−ln0.8≈0.223；∂L/∂ŷ=−1/0.8=−1.25；∂ŷ/∂z=0.8×0.2=0.16；∂L/∂z=−0.2。
+- **ReLU 分支**：z=−0.3 → h=0, 局部梯度0 → 该路参数本步不更新。
+- **参数量再练**：输入10，隐32，出1：10×32+32 + 32×1+1=385。
+- **选激活口诀**：二分类输出 Sigmoid；多类 Softmax；隐藏默认 ReLU；必须正输出 Softplus；要零中心可试 Tanh。
+- **英文加餐**：`vanishing gradient`；`exploding gradient`；`computational graph`；`local gradient`；`parameter update`。
+- **默写句**：`Backprop applies the chain rule on a DAG: each node multiplies the upstream gradient by its local derivative and passes the result to parents.`
+## 小白加餐 F2｜NN 手算速通卷（考试最爱出）
+- **速通网络**：x=(1,2), W=[[0.1,−0.2],[0.0,0.3]], b=(0,0), h=ReLU(Wx+b), v=(0.5,−0.4), c=0, ŷ=v·h+c, 回归 L=0.5(ŷ−y)², y=1。
+  - Wx=(0.1−0.4, 0+0.6)=(−0.3,0.6) → h=(0,0.6)
+  - ŷ=−0.4×0.6=−0.24；L=0.5(−0.24−1)²=0.5×1.5376=0.7688
+  - ∂L/∂ŷ=ŷ−y=−1.24；∂L/∂v2=∂L/∂ŷ·h2=−1.24×0.6=−0.744；∂L/∂c=−1.24
+  - h1 路径死亡(ReLU)→与 W 第一行相关梯度本步为0。
+- **同时更新提醒**：先算完所有梯度再写新参数，不要算一个改一个。
+- **学习率一步**：η=0.1 → v2←−0.4−0.1×(−0.744)=−0.3256。
+- **BCE vs MSE 分类**：概率输出用 BCE；MSE 对自信错误惩罚不够“对数级”。
+- **英文模板加**：`Dying ReLU occurs when a unit outputs zero and receives zero gradient, so its weights stop updating until a perturbation revives it.`
+- **检查清单**：激活是否非线性；损失是否匹配；梯度是否对死区为0；更新是否同步。
+## 小白加餐 F3｜把 L6 大题拆成填空模板（专治空白栏）
+- **答题纸排版建议**：左列写前向数值表(节点|值)，右列写反向梯度表(参数|梯度|新值)。阅卷老师最爱这种清爽结构。
+- **前向 6 格**：输入 x → 线性 z=Wx+b → 激活 h=φ(z) → 输出层线性 → 输出激活(可选) → 损失 L。
+- **反向 6 格**：∂L/∂ŷ → ∂L/∂(输出线性) → ∂L/∂h → ∂L/∂z(=∂L/∂h·φ'(z)) → ∂L/∂W=∂L/∂z·xᵀ → ∂L/∂b=∂L/∂z。
+- **常见计算坑**：①忘记偏置梯度；②ReLU 在 0 点约定(通常当 0)；③Sigmoid 用 ŷ(1−ŷ) 而不是再算一遍 exp；④学习率单位写错导致“一步跨爆”。
+- **XOR 标准论述三句**：单层感知机只能直线；多层线性无激活仍直线；需要非线性隐藏层才能拐弯。
+- **深度 vs 宽度**：加深=多组合抽象，但优化难；加宽=同层更多特征。考试提“表达能力 vs 优化/过拟合”。
+- **初始化为什么重要**：全 0 → 对称破坏失败(隐藏单元学一样的)；过大 → 饱和；过小 → 信号消失。
+- **训练日志读法**：先看是否数值稳定，再看泛化间隙，最后才看是否打赢 Baseline。
+- **中英对照加卡**：`affine layer` 仿射层；`nonlinearity` 非线性；`logit` 未激活分数；`saturated unit` 饱和单元；`symmetry breaking` 对称性破缺。
+- **英文段落**：`We store forward activations because backprop needs them for local derivatives; autodiff frameworks keep a tape of ops to apply the chain rule automatically.`
+- **再来一题口算**：h=ReLU(0.5)=0.5；ŷ=0.2×0.5=0.1；y=1；L_BCE=−ln(0.1)=2.302；强烈惩罚“自信地错”(若输出经 sigmoid 且很小)。
+## 终章补强 F｜反向传播竞赛卷（专治第6页留白）
+- **题A**：σ(z)=0.7,y=1,L=−ln0.7≈0.357；∂L/∂z=ŷ−y=−0.3（BCE+Sigmoid 经典结果）。
+- **题B**：ReLU(z)=max(0,z)；z=2,h=2,φ'=1；z=−1,h=0,φ'=0。
+- **题C 参数量**：3层 20→64→32→2(含偏置)：20×64+64=1344；64×32+32=2080；32×2+2=66；合计 <span style="color:#0052CC">1344+2080+66=3490</span>。
+- **题D 更新**：w=0.5, ∂L/∂w=0.2, η=0.05 → w←0.5−0.01=0.49。
+- **论述题**：为何深层全用 Sigmoid 难训？饱和区梯度≈0，链式连乘 → 消失。
+- **论述题**：Autodiff 与手算关系？手算练理解；Autodiff 规模化同一链式法则。
+- **英文段**：`Minibatch SGD estimates the gradient on a subset, reducing compute per update while injecting noise that can help escape sharp minima.`
+- **清单**：非线性；损失匹配；同步更新；检查死亡 ReLU；记录中间激活以便反传。
+- **小白比喻**：前向=考试答题写出每步；反向=从扣分点一路追溯是哪一步公式传错；学习率=一次改正的步子大小。
+## 终章补强 F4｜NN 第四栏再填一轮
+- **链式法则口诀**：谁靠近损失谁先算；每步乘本地导数；线性层对 W 的梯度=上游梯度·输入转置。
+- **BCE+Sigmoid 合并梯度**：∂L/∂z=ŷ−y，考试直接用，省步骤。
+- **MSE 回归梯度**：∂L/∂ŷ=ŷ−y（或按 1/2 因子变体，跟题面定义）。
+- **训练步模板背诵**：zero_grad → forward → loss → backward → step → (scheduler)。
+- **调试打印**：检查 h 是否全0（死 ReLU）；检查梯度范数；检查学习率。
+- **英文段**：`Symmetry breaking requires random initialization; if all hidden weights start equal, backprop keeps them equal and the network wastes capacity.`
+- **再练参数量**：输入5隐10出1=5×10+10+10×1+1=71。
+- **小白比喻升级**：激活函数=弯管；没有弯管，再多直管接起来还是直的（线性）。

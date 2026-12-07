@@ -105,6 +105,51 @@
 - **英文答题模板① (为什么 Q-learning 是 Off-Policy)**: `Tabular Q-learning is off-policy because it collects experience using an exploratory behavior policy (e.g., ε-greedy), while updating Q(s,a) toward the greedy target r + γ max_{a'} Q(s',a'), learning Q* directly despite exploration.`
 - **英文答题模板② (DQN 为何需要 Replay Buffer 和 Target Network)**: `Experience replay breaks temporal correlation between consecutive transitions and reuses data efficiently. A separate periodically updated target network θ⁻ stabilizes the TD target so the network does not chase a moving target.`
 - **英文答题模板③ (Terminated vs Truncated 处理)**: `When terminated=True, the episode genuinely ended and no future rewards exist, so the bootstrap term γ V(s') must be zeroed (target = r). Truncated only marks an artificial time limit.`
+## 小白急救包 I｜强化学习地图：先分清“有模型/无模型” (考纲)
+- **RL 与监督差别**：监督立刻给正确标签；RL 只有奖励，且可能延迟、稀疏，还要探索。
+- **MDP 五元组**：`(S,A,P,R,γ)`。Markov：下一步只依赖当前状态(所以状态要装够信息！)。
+- **价值函数**：`V(s)`=从 s 出发期望回报；`Q(s,a)`=在 s 做 a 再最优走下去的期望。`γ` 越大越重视未来。
+- **Bellman**：最优满足自洽方程。Model-based 用 P,R 做 DP；Model-free 用采样近似。
+- **策略迭代 vs 价值迭代**：前者策略评估+改进循环；后者直接备份价值。都需已知模型。
+- **MC vs TD**：MC 等回合结束用完整回报；TD(如 Q-learning)用自举目标 `r+γ max Q(s',·)`，可在线、不等结束。
+- **Q-learning**：off-policy，目标用 max；SARSA：on-policy，目标用实际下一步动作。
+- **DQN**：用神经网络逼近 Q；经验回放+目标网络稳训练。动作空间通常离散。
+- **策略梯度 REINFORCE**：直接优化 `π_θ`；高方差。A2C：Actor-Critic，用优势函数降方差。
+- **探索**：ε-greedy / 熵正则。金融里探索=真金白银或模拟器偏差风险。
+
+| 算法 | 要模型? | 输出 | 一句话 |
+|---|---|---|---|
+| Value/Policy Iteration | 要 | V/π | 经典 DP |
+| MC Control | 否 | Q/π | 完整回合 |
+| Q-learning | 否 | Q | off-policy TD |
+| SARSA | 否 | Q | on-policy TD |
+| DQN | 否 | Q_θ | 深度+回放 |
+| REINFORCE | 否 | π_θ | 纯策略梯度 |
+| A2C | 否 | π_θ & V_θ | 演员-评论家 |
+
+- **英文模板③ (Bellman)**: `Bellman optimality states that the value of a state equals the max over actions of expected immediate reward plus discounted next-state value under the transition model.`
+## 考前默写卡 I｜算法选择决策树（文字版）
+- **有转移模型 P,R？** → Value/Policy Iteration。没有？→ Model-free。
+- **要学 Q 还是 π？** 离散动作小→Q-learning/DQN；连续动作→策略梯度/A2C。
+- **能 offline 用别人数据？** Q-learning/DQN(off-policy)更合适；SARSA/纯 on-policy 需交互一致。
+- **奖励稀疏？** 考虑塑形(reward shaping)但防扭曲最优；或课程学习。
+- **γ 直觉**：γ=0 只顾眼前；γ→1 重视长期但估值更难、方差更大。
+- **英文加餐**：`bellman backup`；`target network`；`experience replay`；`advantage`；`entropy bonus`。
+- **默写句**：`Q-learning is off-policy because the TD target uses a max over actions, which may differ from the behavior policy that collected the transition.`
+## 小白加餐 I2｜Bellman 手算 + 算法对照填空
+- **Bellman 手算**：两状态 s0,s1；动作唯一；r(s0)=0,r(s1)=1；P(s0→s1)=1；γ=0.9。则 V(s1)=1+0.9V(s1)→V(s1)=10；V(s0)=0+0.9×10=9。
+- **Q 与 V**：`V(s)=max_a Q(s,a)`；`Q(s,a)=R(s,a)+γ Σ_{s'} P(s'|s,a)V(s')`。
+- **ε-greedy**：以 ε 随机探索，以 1−ε 选当前最优；ε 可随时间衰减。
+- **DQN 稳定两件套**：Replay 打散相关样本；Target network 缓更新目标。
+- **A2C 一句**：Actor 改策略，Critic 打分降方差；优势 A=Q−V 或 n-step 回报 −V。
+- **填空**：on-policy=用当前策略数据；off-policy=可用行为策略数据。MC=完整回报；TD=自举。
+- **英文模板**：`Discount factor γ trades off myopic profit against long-horizon value; too large γ slows learning and amplifies estimation noise.`
+- **金融提醒**：交易 MDP 若状态不含持仓，则成本依赖历史动作 → 非 Markov → 理论崩溃。
+## 终章补强 I2｜RL 理论页栏底
+- **策略评估 vs 控制**：评估=给定 π 算 V/Q；控制=找更好 π。
+- **探索价值**：信息可能值真金白银；模拟器里便宜，实盘贵。
+- **英文**：`bellman residual`；`greedy policy`；`soft update`。
+- **小白**：Q 表=每个处境做每个动作的“预估总分板”。
 
 ---
 
@@ -239,3 +284,55 @@ def one_step_advantage(reward, value, next_value, terminated, gamma): # Ass3 Q8 
 
 - **英文答题模板① (为什么状态必须含持仓与剩余时间)**: `Including current position p_t is required for the Markov property because transaction costs depend on turnover |a_t − p_t|. Including remaining time T−t is needed under deadlines because optimal liquidation/holding decisions change as the deadline approaches.`
 - **英文答题模板② (信号持续性如何影响最优 RL 策略)**: `When signals are persistent, trading costs are amortized over longer holding periods; when signals are noisy and mean-reverting, frequent trading bleeds costs, so an optimal cost-aware RL policy learns a no-trade buffer and only rebalances when expected gains exceed transaction costs.`
+## 小白急救包 J｜交易 RL + Python：把状态/奖励设对才算入门
+- **状态至少含**：价格/信号特征 + **当前持仓 p_t** + **剩余时间 T−t**(有截止日期时)。缺持仓则成本 `|a−p|` 无法马尔可夫化。
+- **动作**：目标仓位或 Δ仓位；离散{空仓,持有,满仓}或连续权重。
+- **奖励**：净 PnL − 交易成本；可加回撤惩罚。不扣成本→策略会疯狂刷单。
+- **信号持续性**：强持续→持有摊薄成本；噪声反转→无交易区/滞后带(hysteresis)。
+- **截止日期**：越接近 T，越要收敛到目标持仓(如清仓)，策略非平稳。
+- **模拟器坑**：未建模冲击/滑点/停牌 → 学到虚高策略；实盘探索昂贵。
+- **Python 索引**：`iloc[0:5]` 不含5；`shift(1)` 向下错位；`pct_change()` 注意首行 NaN。
+- **Sklearn 管道**：`Pipeline([('imputer',...),('scaler',...),('clf',...)])`；整管只在 Train `fit`。
+- **PyTorch 训练六句**：`train()` → `zero_grad` → forward → loss → `backward` → `step`；验证前 `eval()`+`torch.no_grad()`。
+- **Top 加餐 Bug**：①`rolling` 未 `shift`；②对全数据 `fit` scaler；③SMOTE 打到 Test；④RL reward 忘扣费；⑤`argmax` 维数搞错；⑥LSTM 输入 `(B,F,L)` 与 `(B,L,F)` 混淆；⑦用 Test 早停；⑧年化夏普却用日历日365；⑨复利用加和；⑩忘记 `inverse_transform` 报告美元误差。
+
+| 速记代码 | 含义 |
+|---|---|
+| `df.shift(1)` | 防当日泄露 |
+| `model.eval(); torch.no_grad()` | 推理模式 |
+| `optimizer.zero_grad()` | 清空旧梯度 |
+| `clip_grad_norm_(params, 1.0)` | 防爆炸 |
+| `env.reset(); env.step(a)` | RL 交互 |
+
+- **全课程终章对照**：分类看成本与不平衡；时序看泄露与 walk-forward；回测看执行与费用；组合看相关与估计误差；深度学习看匹配损失与早停；RL 看状态奖励与探索成本。
+- **英文模板③ (no-trade zone)**: `With transaction costs and noisy signals, the optimal policy often includes a no-trade band: rebalance only when expected alpha exceeds trading costs.`
+- **英文模板④ (simulator gap)**: `Policies optimized in a frictionless simulator overstate performance if market impact, latency, and liquidity constraints are omitted.`
+## 考前默写卡 J｜全课程 12 条终极 Checklist（打印前最后过一遍）
+1. 标签与特征是否都在预测时刻可知？
+2. 缩放/插补/SMOTE 是否只 fit 在 Train？
+3. 时序是否禁止随机打乱与普通 k-fold？
+4. 回测成交是否至少延迟到次日开盘？
+5. 是否报告净收益(扣费)而非毛收益？
+6. 是否报告 MDD/夏普/换手/费用敏感度？
+7. 组合是否检查相关上升期的分散失效？
+8. 网络损失是否与输出激活匹配？
+9. 验证是否 `model.eval()` + `no_grad`？
+10. RL 状态是否含持仓与剩余时间？奖励是否扣成本？
+11. Test/种子是否只用于最终报告而非调参？
+12. 英文关键词与简答模板是否能默写 30 秒？
+- **终极金句**：<b style="color:#C81E1E">考试得分公式 ≈ 定义正确 + 金融约束(泄露/成本/时序) + 手算不翻车 + 英文关键词。</b>
+- **Extra English**：`markov property`；`no-trade zone`；`policy evaluation`；`partial observability`；`sim-to-real gap`。
+## 终章补强 J2｜最后一页中缝补强（Python/RL）
+- **iloc vs loc**：iloc 纯位置；loc 标签。切片 iloc[0:5] 不含 5。
+- **shift 方向口令**：`x.shift(1)` 让今日行显示昨日值 → 常作安全滞后特征。
+- **Pipeline 口令**：变换器进管道，只在 Train fit；预测时同一管道 transform。
+- **torch 形状口令**：先打印 `x.shape`；LSTM 要 `(B,L,F)`；别盲改 permute。
+- **RL 奖励塑形警告**：加额外奖励可能改变最优策略；要论证不扭曲目标。
+- **ε 衰减**：早期多探索，后期多利用；金融模拟器探索便宜，实盘探索贵。
+- **英文段**：`A well-specified trading MDP makes transaction costs a function of current position and action so the Markov property holds after costs.`
+- **交卷前 5 秒**：泄露？成本？时序切分？eval 模式？英文关键词？
+## 终章补强 J3｜最后一页栏底封板
+- **代码阅读顺序**：数据切分 → 特征是否 shift → 模型输出激活 → 损失 → 评估指标是否与任务匹配。
+- **交易 RL 三问**：状态够不够？奖励扣没扣费？有没有截止日期？
+- **英文**：`action mask`；`episode truncation`；`reward scaling`。
+- **封板金句**：<b style="color:#C81E1E">先防泄露与成本，再谈模型花活。</b>
